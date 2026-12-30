@@ -1,95 +1,1262 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WCB Fashion Collection</title>
-    <link rel="stylesheet" href="https://unpkg.com/ress/dist/ress.min.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
-    <script src="script.js" defer></script>
-    <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-</head>
-<body>
-    <div id="loading">
-        <p>Loading...</p>
-        <div id="loading-screen"></div>
-    </div>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ごみ出し＆通院あんしんナビ デモ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF7F0',
+            ink: '#1A2421',
+            muted: '#4B5A55',
+            sage: '#2F6F5E',
+            sagesoft: '#E6F2EE',
+            skycalm: '#245E8A',
+            skysoft: '#E5F0F8',
+            warmamber: '#9A5B13',
+            ambersoft: '#FEF3E2',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 高齢者でも押しやすく視認しやすいカスタムスタイル */
+    body {
+      background-color: #FAF7F0;
+      color: #1A2421;
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    <nav>
-        <button id="menu-open" class="btn-menu">
-            <svg height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
-                <title>メニューを開く</title>
-                <path clip-rule="evenodd" d="m4.25 8c0-.41421.33579-.75.75-.75h14c.4142 0 .75.33579.75.75s-.3358.75-.75.75h-14c-.41421 0-.75-.33579-.75-.75zm0 4c0-.4142.33579-.75.75-.75h14c.4142 0 .75.3358.75.75s-.3358.75-.75.75h-14c-.41421 0-.75-.3358-.75-.75zm.75 3.25c-.41421 0-.75.3358-.75.75s.33579.75.75.75h14c.4142 0 .75-.3358.75-.75s-.3358-.75-.75-.75z" fill-rule="evenodd"/>
-            </svg>
+    .senior-tap {
+      min-height: 68px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+    }
+
+    .senior-tap:active {
+      transform: scale(0.985);
+    }
+
+    .modal-backdrop {
+      background-color: rgba(26, 36, 33, 0.54);
+      backdrop-filter: blur(2px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-cream text-ink">
+  <!-- 通知トースト（alert()を使わない確認メッセージ表示） -->
+  <div
+    id="toast-banner"
+    class="fixed bottom-5 right-5 z-50 max-w-md hidden rounded-2xl bg-ink text-white px-5 py-4 shadow-2xl border-2 border-sage text-sm sm:text-base font-bold leading-relaxed"
+    role="status"
+    aria-live="polite"
+  ></div>
+
+  <!-- トップバー：サービス名・ターゲット規模・画面切替・初期状態リセット -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-stone-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div
+          class="w-11 h-11 rounded-2xl bg-sage text-white flex items-center justify-center text-2xl font-extrabold shadow-sm shrink-0"
+          aria-hidden="true"
+        >
+          🌿
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-ink">
+              ごみ出し＆通院あんしんナビ
+            </h1>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-sagesoft text-sage border border-sage/20">
+              ターゲット：100人未満の小規模コミュニティ（サンプル12名）
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-muted">
+            情報処理科 ビジネスプラン試作｜ゴミ出し・通院とやさしい見守りつながり
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-end">
+        <div
+          class="inline-flex rounded-2xl bg-stone-100 p-1 border border-stone-300 flex-1 sm:flex-initial"
+          role="tablist"
+          aria-label="表示画面の切替"
+        >
+          <button
+            id="tab-senior"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            onclick="switchView('senior')"
+            class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-extrabold transition bg-sage text-white shadow-sm cursor-pointer"
+          >
+            👴 高齢者画面
+          </button>
+          <button
+            id="tab-family"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            onclick="switchView('family')"
+            class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-extrabold transition text-ink hover:bg-white cursor-pointer"
+          >
+            👨‍👩‍👧 家族・地域管理画面
+          </button>
+        </div>
+
+        <button
+          id="reset-demo-btn"
+          type="button"
+          onclick="resetDemoState()"
+          class="px-3.5 py-2.5 rounded-xl text-sm font-bold bg-white text-ink border-2 border-stone-300 hover:bg-stone-100 active:scale-95 transition cursor-pointer"
+        >
+          ↺ 初期状態に戻す
         </button>
-        <div id="menu-panel">
-            <button id="menu-close" class="btn-menu">
-                <svg height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
-                    <title>メニューを閉じる</title>
-                    <path clip-rule="evenodd" d="m7.53033 6.46967c-.29289-.29289-.76777-.29289-1.06066 0s-.29289.76777 0 1.06066l4.46963 4.46967-4.46963 4.4697c-.29289.2929-.29289.7677 0 1.0606s.76777.2929 1.06066 0l4.46967-4.4696 4.4697 4.4696c.2929.2929.7677.2929 1.0606 0s.2929-.7677 0-1.0606l-4.4696-4.4697 4.4696-4.46967c.2929-.29289.2929-.76777 0-1.06066s-.7677-.29289-1.0606 0l-4.4697 4.46963z" fill-rule="evenodd"/>
-                </svg>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+    <!-- ===================================================================== -->
+    <!-- 1. 高齢者画面（SENIOR VIEW）                                          -->
+    <!-- ===================================================================== -->
+    <section id="view-senior" aria-label="高齢者画面" class="space-y-6">
+      <!-- 地域お知らせ＆デモ体験対象（12名から選択可能） -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-stone-200 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <p class="text-xs sm:text-sm font-bold text-sage">📢 地域・ご家族からのお知らせ</p>
+            <p id="senior-notice-text" class="text-lg sm:text-xl font-extrabold text-ink mt-1 leading-relaxed"></p>
+          </div>
+          <div class="shrink-0 bg-cream rounded-2xl p-3 border border-stone-200">
+            <label for="senior-person-select" class="block text-xs font-extrabold text-muted mb-1">
+              体験する方の切り替え（サンプル12名）
+            </label>
+            <select
+              id="senior-person-select"
+              onchange="handleSelectSenior(this.value)"
+              class="w-full md:w-64 px-3 py-2 rounded-xl border-2 border-stone-300 bg-white text-sm sm:text-base font-extrabold text-ink focus:outline-none focus:border-sage cursor-pointer"
+            ></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 今日のゴミ出し＆今日の通院 メインカード（2カラム） -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 今日のゴミ出しカード -->
+        <article class="bg-white rounded-3xl p-6 sm:p-7 border-2 border-sage/35 shadow-sm flex flex-col justify-between space-y-6">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sagesoft text-sage text-sm sm:text-base font-extrabold">
+                <span>🗑️</span>
+                <span>今日のゴミ出し</span>
+              </span>
+              <span id="senior-garbage-badge" class="px-3.5 py-1.5 rounded-full text-sm sm:text-base font-extrabold"></span>
+            </div>
+
+            <div>
+              <p id="senior-garbage-main" class="text-2xl sm:text-3xl font-extrabold text-ink leading-snug"></p>
+              <p id="senior-garbage-detail" class="text-base sm:text-lg font-semibold text-muted mt-2 leading-relaxed"></p>
+            </div>
+
+            <button
+              type="button"
+              onclick="openGarbageModal()"
+              class="senior-tap w-full px-5 py-3.5 rounded-2xl bg-cream hover:bg-sagesoft text-ink border-2 border-sage/40 text-lg font-extrabold flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <span>🔍 ゴミ分別かんたん確認を開く</span>
+              <span aria-hidden="true">→</span>
             </button>
-            <ul class="menu-list">
-                <li><a href="#">Online Shop</a></li>
-                <li><a href="#">Twitter</a></li>
-                <li><a href="#">Instagram</a></li>
-                <li><a href="#">YouTube</a></li>
-                <li><a href="mailto:hello@example.com">Contact</a></li>
-            </ul>
-        </div>
-    </nav>
-    <section class="hero">
-        <h1 class="title">WCB Fashion<br>Collection</h1>
-    </section>
-    <section class="concept">
-        <div class="wrapper">
-            <h2 class="title fadein">Concept</h2>
-            <p class="fadein">
-                当たり前の日々を、ほんの少しだけ華やかに彩りたい。そんな思いから新しいファッションブランドが生まれました。
-                軽やかで優しく、着心地のいい素材をベースにしているため、
-                どんな瞬間でも柔らかな笑顔で過ごせるはず。
-                WCB Fashion Collectionで、「あなたらしさ」を一緒に探してみませんか？
+          </div>
+
+          <div class="space-y-3 pt-2 border-t border-stone-100">
+            <button
+              type="button"
+              onclick="updateGarbageStatus('done')"
+              class="senior-tap w-full px-5 py-4 rounded-2xl bg-sage hover:bg-[#255A4C] text-white text-xl font-extrabold shadow-sm cursor-pointer"
+            >
+              ✓ ゴミを出した
+            </button>
+            <button
+              type="button"
+              onclick="updateGarbageStatus('help')"
+              class="senior-tap w-full px-5 py-4 rounded-2xl bg-ambersoft hover:bg-[#FCE6C4] text-warmamber border-2 border-warmamber/40 text-lg sm:text-xl font-extrabold cursor-pointer"
+            >
+              🙋 今日はむずかしい・手伝ってほしい
+            </button>
+          </div>
+        </article>
+
+        <!-- 今日の通院カード -->
+        <article class="bg-white rounded-3xl p-6 sm:p-7 border-2 border-skycalm/35 shadow-sm flex flex-col justify-between space-y-6">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-skysoft text-skycalm text-sm sm:text-base font-extrabold">
+                <span>🏥</span>
+                <span>今日の通院</span>
+              </span>
+              <span id="senior-clinic-badge" class="px-3.5 py-1.5 rounded-full text-sm sm:text-base font-extrabold"></span>
+            </div>
+
+            <div>
+              <p id="senior-clinic-main" class="text-2xl sm:text-3xl font-extrabold text-ink leading-snug"></p>
+              <p id="senior-clinic-pickup" class="text-base sm:text-lg font-semibold text-muted mt-2 leading-relaxed"></p>
+            </div>
+
+            <button
+              type="button"
+              onclick="openClinicModal()"
+              class="senior-tap w-full px-5 py-3.5 rounded-2xl bg-cream hover:bg-skysoft text-ink border-2 border-skycalm/40 text-lg font-extrabold flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <span>👜 通院の持ち物チェックを開く</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <div class="space-y-3 pt-2 border-t border-stone-100">
+            <button
+              type="button"
+              onclick="updateClinicStatus('done')"
+              class="senior-tap w-full px-5 py-4 rounded-2xl bg-skycalm hover:bg-[#1B496B] text-white text-xl font-extrabold shadow-sm cursor-pointer"
+            >
+              ✓ 通院を確認した
+            </button>
+            <button
+              type="button"
+              onclick="updateClinicStatus('help')"
+              class="senior-tap w-full px-5 py-4 rounded-2xl bg-ambersoft hover:bg-[#FCE6C4] text-warmamber border-2 border-warmamber/40 text-lg sm:text-xl font-extrabold cursor-pointer"
+            >
+              💬 体調や送迎を相談したい
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <!-- 今のようすを送るセクション（ワンタップ共有） -->
+      <div class="bg-white rounded-3xl p-6 sm:p-7 border-2 border-stone-200 shadow-sm space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-ink">💌 今のようすを送る</h2>
+            <p class="text-base sm:text-lg text-muted font-semibold mt-1">
+              ボタンを押すだけで、家族や地域担当者に今の気持ちをやさしく伝えられます。
             </p>
+          </div>
+          <p id="senior-mood-timestamp" class="text-sm font-bold text-sage bg-sagesoft px-3.5 py-1.5 rounded-full self-start md:self-auto"></p>
         </div>
-        <img src="images/concept.jpg" alt="">
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <button
+            type="button"
+            onclick="sendMood('元気です')"
+            class="senior-tap px-5 py-4 rounded-2xl bg-sagesoft hover:bg-[#D5EAE3] text-sage border-2 border-sage/35 text-xl font-extrabold cursor-pointer"
+          >
+            😊 元気です
+          </button>
+          <button
+            type="button"
+            onclick="sendMood('ちょっと疲れた')"
+            class="senior-tap px-5 py-4 rounded-2xl bg-skysoft hover:bg-[#D6E9F7] text-skycalm border-2 border-skycalm/35 text-xl font-extrabold cursor-pointer"
+          >
+            😌 ちょっと疲れた
+          </button>
+          <button
+            type="button"
+            onclick="sendMood('連絡してほしい')"
+            class="senior-tap px-5 py-4 rounded-2xl bg-ambersoft hover:bg-[#FCE6C4] text-warmamber border-2 border-warmamber/40 text-xl font-extrabold cursor-pointer"
+          >
+            📞 連絡してほしい
+          </button>
+        </div>
+
+        <div
+          id="senior-mood-confirmation"
+          class="rounded-2xl bg-cream border border-stone-200 px-5 py-4 text-base sm:text-lg font-bold text-ink"
+        ></div>
+      </div>
     </section>
-    
-    <section class="gallery">
-        <div class="gallery-image">
-            <img src="images/img1.jpg" alt="">
+
+    <!-- ===================================================================== -->
+    <!-- 2. 家族・地域管理画面（FAMILY & COMMUNITY VIEW）                      -->
+    <!-- ===================================================================== -->
+    <section id="view-family" aria-label="家族・地域管理画面" class="hidden space-y-6">
+      <!-- プロダクトビジョンバナー（155文字） -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-sage/35 shadow-sm space-y-2">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sagesoft text-sage text-xs sm:text-sm font-extrabold">
+          <span>🌱 プロダクトビジョン</span>
+          <span>｜</span>
+          <span>100人未満・小規模コミュニティ向け</span>
         </div>
-        <div class="gallery-content wrapper">
-            <h2 class="title fadein">Lookbook</h2>
-            <ul class="gallery-thumbnails">
-                <li class="fadein"><img src="images/img1.jpg" alt=""></li>
-                <li class="fadein"><img src="images/img2.jpg" alt=""></li>
-                <li class="fadein"><img src="images/img3.jpg" alt=""></li>
-                <li class="fadein"><img src="images/img4.jpg" alt=""></li>
-                <li class="fadein"><img src="images/img5.jpg" alt=""></li>
-                <li class="fadein"><img src="images/img6.jpg" alt=""></li>
-                <li class="fadein"><img src="images/img7.jpg" alt=""></li>
-                <li class="fadein"><img src="images/img8.jpg" alt=""></li>
-                <li class="fadein"><img src="images/img9.jpg" alt=""></li>
-            </ul>
+        <p id="product-vision-text" class="text-base sm:text-lg font-extrabold text-ink leading-relaxed">
+          ゴミ出しと通院の「うっかり忘れ」や迷いをなくし、高齢者本人が無理なく自分のペースで毎日を過ごせるようにするプロダクトです。ワンタップの確認や共有を通じて、離れて暮らす家族や地域とも「監視」ではなく「やさしい安心」でつながり、100人未満の小さなコミュニティから誰もが心穏やかに暮らせる日常をつくります。
+        </p>
+      </div>
+
+      <!-- リアルタイム状況サマリーカード（完了 / 予定あり / むずかしい・要確認） -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-5 border-2 border-stone-200 shadow-sm">
+          <p class="text-sm font-bold text-muted">完了</p>
+          <p id="summary-done" class="text-3xl font-extrabold text-sage mt-1">0名</p>
+          <p class="text-xs text-muted mt-1">ゴミ出し・通院の確認が完了しています</p>
         </div>
-    </section>
-    
-    <section class="shop">
-        <div class="shop-content wrapper">
-            <h2 class="title fadein">Shop</h2>
-            <p class="fadein">いつでも送料無料。便利なオンラインショップをご利用ください。</p>
-            <a class="btn fadein" href="#">オンラインショップ</a>
-            
-            <h3 class="fadein">六本木店</h3>
-            <p class="fadein">
-                東京都港区六本木2-4-5<br>
-                営業日：金・土・日・祝<br>
-                営業時間：11:00〜18:00
+        <div class="bg-white rounded-2xl p-5 border-2 border-stone-200 shadow-sm">
+          <p class="text-sm font-bold text-muted">予定あり</p>
+          <p id="summary-pending" class="text-3xl font-extrabold text-skycalm mt-1">0名</p>
+          <p class="text-xs text-muted mt-1">本日のゴミ出しや通院予定があります</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border-2 border-stone-200 shadow-sm">
+          <p class="text-sm font-bold text-muted">むずかしい/要確認</p>
+          <p id="summary-help" class="text-3xl font-extrabold text-warmamber mt-1">0名</p>
+          <p class="text-xs text-muted mt-1">手伝い・相談・連絡などのサインがあります</p>
+        </div>
+      </div>
+
+      <!-- 通院予定＆送迎メモ更新フォーム ＋ 地域お知らせ配信 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-3xl p-6 border-2 border-stone-200 shadow-sm space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl" aria-hidden="true">🏥</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-ink">通院予定・送迎メモの更新</h2>
+          </div>
+          <p class="text-sm text-muted">
+            対象の方を選んで通院予定や送迎メモを更新すると、高齢者画面と一覧にすぐ反映されます。
+          </p>
+
+          <form onsubmit="handleClinicUpdate(event)" class="space-y-3">
+            <div>
+              <label for="family-resident-select" class="block text-sm font-bold text-ink mb-1">
+                対象の方（サンプル12名）
+              </label>
+              <select
+                id="family-resident-select"
+                onchange="populateClinicFormForResident(this.value)"
+                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-stone-300 bg-stone-50 text-base font-bold text-ink focus:outline-none focus:border-skycalm cursor-pointer"
+              ></select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="family-clinic-time" class="block text-sm font-bold text-ink mb-1">
+                  通院時間
+                </label>
+                <input
+                  id="family-clinic-time"
+                  type="text"
+                  required
+                  placeholder="例：10:00〜"
+                  class="w-full px-3.5 py-2.5 rounded-xl border-2 border-stone-300 bg-stone-50 text-base font-semibold text-ink focus:outline-none focus:border-skycalm"
+                />
+              </div>
+              <div>
+                <label for="family-clinic-name" class="block text-sm font-bold text-ink mb-1">
+                  病院・診療科
+                </label>
+                <input
+                  id="family-clinic-name"
+                  type="text"
+                  required
+                  placeholder="例：わかば内科"
+                  class="w-full px-3.5 py-2.5 rounded-xl border-2 border-stone-300 bg-stone-50 text-base font-semibold text-ink focus:outline-none focus:border-skycalm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="family-clinic-pickup" class="block text-sm font-bold text-ink mb-1">
+                送迎・付き添いメモ
+              </label>
+              <input
+                id="family-clinic-pickup"
+                type="text"
+                required
+                placeholder="例：10:00に福祉送迎車が到着予定"
+                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-stone-300 bg-stone-50 text-base font-semibold text-ink focus:outline-none focus:border-skycalm"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3 px-5 rounded-2xl bg-skycalm hover:bg-[#1B496B] text-white text-base font-extrabold shadow-sm transition cursor-pointer"
+            >
+              通院予定を更新する
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-3xl p-6 border-2 border-stone-200 shadow-sm space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl" aria-hidden="true">📢</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-ink">地域お知らせの配信</h2>
+          </div>
+          <p class="text-sm text-muted">
+            テンプレートを選ぶか自由入力して配信すると、高齢者画面のお知らせ欄が更新されます。
+          </p>
+
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onclick="applyNoticeTemplate('【集積場清掃】今度の日曜（12/20）8:00から第2集積場の清掃を行います。無理のない範囲でご協力ください。')"
+              class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-ink border border-stone-300 cursor-pointer"
+            >
+              集積場清掃テンプレ
+            </button>
+            <button
+              type="button"
+              onclick="applyNoticeTemplate('【通院・送迎】本日は朝晩の冷え込みが強いため、通院時はあたたかい服装と足元にご注意ください。')"
+              class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-ink border border-stone-300 cursor-pointer"
+            >
+              冷え込み注意テンプレ
+            </button>
+            <button
+              type="button"
+              onclick="applyNoticeTemplate('【年末収集】12月30日まで燃えるゴミ収集を行います。12月31日〜1月3日はお休みです。')"
+              class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-ink border border-stone-300 cursor-pointer"
+            >
+              年末スケジュールテンプレ
+            </button>
+          </div>
+
+          <form onsubmit="handleNoticeUpdate(event)" class="space-y-3">
+            <div>
+              <label for="family-notice-input" class="block text-sm font-bold text-ink mb-1">
+                配信メッセージ
+              </label>
+              <textarea
+                id="family-notice-input"
+                rows="3"
+                required
+                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-stone-300 bg-stone-50 text-base font-semibold text-ink focus:outline-none focus:border-sage"
+              ></textarea>
+            </div>
+            <button
+              type="submit"
+              class="w-full py-3 px-5 rounded-2xl bg-sage hover:bg-[#255A4C] text-white text-base font-extrabold shadow-sm transition cursor-pointer"
+            >
+              お知らせを配信する
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- サンプル12名のステータス一覧＆フィルタ -->
+      <div class="bg-white rounded-3xl p-6 border-2 border-stone-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-extrabold text-ink">📋 コミュニティ状況一覧（サンプル12名）</h2>
+            <p class="text-sm text-muted">
+              「高齢者画面で開く」を押すと、その方の視点で高齢者画面をすぐ体験できます。
             </p>
+          </div>
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-cream border border-stone-300 text-muted self-start sm:self-auto">
+            リアルタイム同期中
+          </span>
         </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            id="filter-btn-all"
+            onclick="setFilter('all')"
+            class="px-4 py-2 rounded-xl text-sm font-extrabold bg-ink text-white cursor-pointer"
+          >
+            すべて（12）
+          </button>
+          <button
+            type="button"
+            id="filter-btn-help"
+            onclick="setFilter('help')"
+            class="px-4 py-2 rounded-xl text-sm font-extrabold bg-ambersoft text-warmamber border border-warmamber/35 hover:bg-[#FCE6C4] cursor-pointer"
+          >
+            むずかしい/要確認
+          </button>
+          <button
+            type="button"
+            id="filter-btn-pending"
+            onclick="setFilter('pending')"
+            class="px-4 py-2 rounded-xl text-sm font-extrabold bg-skysoft text-skycalm border border-skycalm/35 hover:bg-[#D6E9F7] cursor-pointer"
+          >
+            予定あり
+          </button>
+          <button
+            type="button"
+            id="filter-btn-done"
+            onclick="setFilter('done')"
+            class="px-4 py-2 rounded-xl text-sm font-extrabold bg-sagesoft text-sage border border-sage/35 hover:bg-[#D5EAE3] cursor-pointer"
+          >
+            完了
+          </button>
+        </div>
+
+        <div id="residents-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </div>
     </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- モーダル1：ゴミ分別かんたん確認                                       -->
+  <!-- ===================================================================== -->
+  <div
+    id="garbage-modal"
+    class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="garbage-modal-title"
+  >
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 border-2 border-stone-300 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="garbage-modal-title" class="text-2xl font-extrabold text-ink">🗑️ ゴミ分別かんたん確認</h2>
+        <button
+          type="button"
+          onclick="closeGarbageModal()"
+          class="senior-tap px-4 py-2 rounded-2xl bg-stone-100 hover:bg-stone-200 text-lg font-extrabold text-ink cursor-pointer"
+        >
+          ✕ 閉じる
+        </button>
+      </div>
+      <p class="text-lg font-semibold text-muted">
+        出し方に迷いやすい品目の目安です。無理のない範囲で確認できます。
+      </p>
+      <div id="garbage-guide-list" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- モーダル2：通院の持ち物チェック                                       -->
+  <!-- ===================================================================== -->
+  <div
+    id="clinic-modal"
+    class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="clinic-modal-title"
+  >
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 border-2 border-stone-300 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="clinic-modal-title" class="text-2xl font-extrabold text-ink">👜 通院の持ち物チェック</h2>
+        <button
+          type="button"
+          onclick="closeClinicModal()"
+          class="senior-tap px-4 py-2 rounded-2xl bg-stone-100 hover:bg-stone-200 text-lg font-extrabold text-ink cursor-pointer"
+        >
+          ✕ 閉じる
+        </button>
+      </div>
+      <p class="text-lg font-semibold text-muted">
+        かばんに入れたら押してチェックをつけられます。
+      </p>
+      <div id="clinic-checklist-items" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <footer class="bg-white border-t border-stone-200 py-4 px-4 mt-8">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-muted">
+      <p class="font-semibold">ごみ出し＆通院あんしんナビ（高校3年 情報処理科 ビジネスプラン試作）</p>
+      <p>※表示されている氏名・スケジュール・状態はすべてデモ用サンプルです。</p>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * 初期お知らせ文言とサンプルデータ（100人未満コミュニティ想定：12名）
+     */
+    const INITIAL_NOTICE =
+      '【地域連絡】本日の燃えるゴミは朝8:30までです。通院される方は時間に余裕をもってお出かけください。';
+
+    const GARBAGE_SORTING_GUIDE = [
+      {
+        item: '食品トレイ・卵パック',
+        destination: 'プラスチック資源の日へ',
+        tip: '汚れを軽く洗い流してから出してください。',
+      },
+      {
+        item: 'スプレー缶・カセットボンベ',
+        destination: '金属・危険物の日へ',
+        tip: '火気のない風通しのよい屋外で中身を使い切り、穴はあけずにそのまま出します。',
+      },
+      {
+        item: '割れたグラス・茶碗',
+        destination: '燃えないゴミの日へ',
+        tip: '新聞紙や厚紙で包み、「キケン」と書いてケガを防ぎます。',
+      },
+      {
+        item: '古くなった衣類・バスタオル',
+        destination: '資源（布類）または指定回収日へ',
+        tip: '濡れているものは乾かすか、地域のルールに沿って出してください。',
+      },
+    ];
+
+    const DEFAULT_CHECKLIST = [
+      { id: 'card', label: '診察券', checked: true },
+      { id: 'meds', label: 'お薬手帳・今飲んでいるお薬', checked: false },
+      { id: 'insurance', label: 'マイナ保険証 または 資格確認書', checked: true },
+      { id: 'wallet', label: 'お財布（小銭・お札）・ハンカチ', checked: false },
+    ];
+
+    function createInitialResidents() {
+      return [
+        {
+          id: 'sato-haru',
+          name: '佐藤 春子 さん（78歳・第1組）',
+          garbageType: '燃えるゴミ',
+          garbageDeadline: '朝8:30まで',
+          garbageDetail: '第1集積場へ（指定袋の口をしっかりしばる）',
+          garbageStatus: 'pending',
+          clinicTime: '10:00〜',
+          clinicName: 'わかば内科',
+          clinicPickup: '10:00に福祉送迎車が自宅前へ到着予定',
+          clinicStatus: 'pending',
+          overallStatus: 'pending',
+          mood: '元気です',
+          updatedAt: '08:10',
+          conditionNote: '今日の燃えるゴミと10:00〜の通院予定を確認中',
+          checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+        },
+        {
+          id: 'suzuki-kengo',
+          name: '鈴木 健吾 さん（82歳・第1組）',
+          garbageType: '燃えるゴミ',
+          garbageDeadline: '朝8:30まで',
+          garbageDetail: '第1集積場へ',
+          garbageStatus: 'done',
+          clinicTime: '通院予定なし',
+          clinicName: '本日の通院はありません',
+          clinicPickup: '次回は来週火曜 9:30〜 整形外科',
+          clinicStatus: 'done',
+          overallStatus: 'done',
+          mood: '元気です',
+          updatedAt: '07:35',
+          conditionNote: 'ゴミ出し完了・朝の体調も良好',
+          checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+        },
+        {
+          id: 'takahashi-fumie',
+          name: '高橋 文江 さん（85歳・第2組）',
+          garbageType: '燃えるゴミ',
+          garbageDeadline: '朝8:30まで',
+          garbageDetail: '第2集積場へ',
+          garbageStatus: 'help',
+          clinicTime: '13:30〜',
+          clinicName: '出雲中央病院（循環器科）',
+          clinicPickup: '13:00に長男が車で迎えに行く予定',
+          clinicStatus: 'pending',
+          overallStatus: 'help',
+          mood: '連絡してほしい',
+          updatedAt: '08:05',
+          conditionNote: 'ゴミ袋が重く手伝い希望サインあり',
+          checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+        },
+        {
+          id: 'tanaka-minoru',
+          name: '田中 稔 さん（76歳・第2組）',
+          garbageType: '燃えるゴミ',
+          garbageDeadline: '朝8:30まで',
+          garbageDetail: '第2集積場へ',
+          garbageStatus: 'done',
+          clinicTime: '09:30〜',
+          clinicName: 'あおぞら歯科',
+          clinicPickup: '徒歩で向かいます',
+          clinicStatus: 'done',
+          overallStatus: 'done',
+          mood: '元気です',
+          updatedAt: '08:45',
+          conditionNote: 'ゴミ出し・通院ともに確認済み',
+          checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+        },
+        {
+          id: 'watanabe-kiyoko',
+          name: '渡辺 清子 さん（80歳・第3組）',
+          garbageType: '燃えるゴミ',
+          garbageDeadline: '朝8:30まで',
+          garbageDetail: '第3集積場へ',
+          garbageStatus: 'pending',
+          clinicTime: '11:00〜',
+          clinicName: 'ひまわり眼科',
+          clinicPickup: '10:25に娘さんが迎えに行く予定',
+          clinicStatus: 'pending',
+          overallStatus: 'pending',
+          mood: '元気です',
+          updatedAt: '07:55',
+          conditionNote: '11:00〜の眼科受診予定あり',
+          checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+        },
+        {
+          id: 'ito-masao',
+          name: '伊藤 正夫 さん（84歳・第3組）',
+          garbageType: '燃えるゴミ',
+          garbageDeadline: '朝8:30まで',
+          garbageDetail: '第3集積場へ',
+          garbageStatus: 'done',
+          clinicTime: '通院予定なし',
+          clinicName: '本日の通院はありません',
+          clinicPickup: '午後は地域サロンに参加予定',
+          clinicStatus: 'done',
+          overallStatus: 'done',
+          mood: '元気です',
+          updatedAt: '07:25',
+          conditionNote: '燃えるゴミ出し完了',
+          checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+        },
+        {
+          id: 'yamamoto-sachiko',
+          name: '山本 幸子 さん（79歳・第1組）',
+          garbageType: '燃えるゴミ',
+          garbageDeadline: '朝8:30まで',
+          garbageDetail: '第1集積場へ',
+          garbageStatus: 'pending',
+          clinicTime: '15:00〜',
+          clinicName: 'わかば内科',
+          clinicPickup: 'ご自身で徒歩移動予定',
+          clinicStatus: 'pending',
+          overallStatus: 'pending',
+          mood: 'ちょっと疲れた',
+          updatedAt: '08:15',
+          conditionNote: '午後の診察予定あり（少し疲れ気味）',
+          checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+        },
+        {
+          id: 'nakamura-shinji',
+          name: '中村 信二 さん（81歳・第2組）',
+          garbageType: '燃えるゴミ',
+          garbageDeadline: '朝8:30まで',
+          garbageDetail: '第2集積場へ',
+          garbageStatus: 'done',
+          clinicTime: '10:30〜',
+          clinicName: 'わかば整形外科',
+          clinicPickup: '10:00に送迎バス乗車予定',
+          clinicStatus: 'pending',
+          overallStatus: 'pending',
+          mood: '元気です',
+          updatedAt: '08:20',
+          conditionNote: 'ゴミ出し完了・10:30〜整形外科予定',
+          checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+        },
+        {
+          id: 'kobayashi-tomoko',
+          name: '小林 智子 さん（87歳・第3組）',
+          garbageType: '燃えるゴミ',
+          garbageDeadline: '朝8:30まで',
+          garbageDetail: '第3集積場へ',
+          garbageStatus: 'pending',
+          clinicTime: '14:00〜',
+          clinicName: 'さくら訪問診療',
+          clinicPickup: 'ご自宅で訪問スタッフを待つ予定',
+          clinicStatus: 'pending',
+          overallStatus: 'pending',
+          mood: '元気です',
+          updatedAt: '08:00',
+          conditionNote: '14:00〜訪問診療の予定あり',
+          checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+        },
+        {
+          id: 'kato-hiroshi',
+          name: '加藤 博 さん（77歳・第1組）',
+          garbageType: '燃えるゴミ',
+          garbageDeadline: '朝8:30まで',
+          garbageDetail: '第1集積場へ',
+          garbageStatus: 'done',
+          clinicTime: '通院予定なし',
+          clinicName: '本日の通院はありません',
+          clinicPickup: '次回は金曜 9:00〜 内科',
+          clinicStatus: 'done',
+          overallStatus: 'done',
+          mood: '元気です',
+          updatedAt: '07:40',
+          conditionNote: 'ゴミ出し完了',
+          checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+        },
+        {
+          id: 'yoshida-keiko',
+          name: '吉田 恵子 さん（83歳・第2組）',
+          garbageType: '燃えるゴミ',
+          garbageDeadline: '朝8:30まで',
+          garbageDetail: '第2集積場へ',
+          garbageStatus: 'pending',
+          clinicTime: '11:30〜',
+          clinicName: 'みどり耳鼻咽喉科',
+          clinicPickup: '送迎時間の相談中',
+          clinicStatus: 'help',
+          overallStatus: 'help',
+          mood: '連絡してほしい',
+          updatedAt: '08:35',
+          conditionNote: '通院の送迎時間について相談希望',
+          checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+        },
+        {
+          id: 'matsumoto-osamu',
+          name: '松本 修 さん（86歳・第3組）',
+          garbageType: '燃えるゴミ',
+          garbageDeadline: '朝8:30まで',
+          garbageDetail: '第3集積場へ',
+          garbageStatus: 'done',
+          clinicTime: '通院予定なし',
+          clinicName: '本日の通院はありません',
+          clinicPickup: 'お元気です',
+          clinicStatus: 'done',
+          overallStatus: 'done',
+          mood: '元気です',
+          updatedAt: '07:50',
+          conditionNote: 'ゴミ出し完了',
+          checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)),
+        },
+      ];
+    }
+
+    /**
+     * アプリケーション状態
+     */
+    const state = {
+      currentView: 'senior', // 'senior' | 'family'
+      selectedSeniorId: 'sato-haru',
+      statusFilter: 'all', // 'all' | 'help' | 'pending' | 'done'
+      noticeText: INITIAL_NOTICE,
+      residents: createInitialResidents(),
+    };
+
+    let toastTimer = null;
+
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      banner.textContent = message;
+      banner.classList.remove('hidden');
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+      }
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3600);
+    }
+
+    function getNowTime() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function getSelectedResident() {
+      return state.residents.find((r) => r.id === state.selectedSeniorId) || state.residents[0];
+    }
+
+    function computeOverallStatus(resident) {
+      if (resident.garbageStatus === 'help' || resident.clinicStatus === 'help') {
+        return 'help';
+      }
+      if (resident.garbageStatus === 'pending' || resident.clinicStatus === 'pending') {
+        return 'pending';
+      }
+      return 'done';
+    }
+
+    function getStatusBadgeInfo(status) {
+      if (status === 'done') {
+        return { label: '完了', classes: 'bg-sagesoft text-sage border border-sage/30' };
+      }
+      if (status === 'help') {
+        return { label: 'むずかしい/要確認', classes: 'bg-ambersoft text-warmamber border border-warmamber/35' };
+      }
+      return { label: '予定あり', classes: 'bg-skysoft text-skycalm border border-skycalm/30' };
+    }
+
+    /**
+     * 画面切替
+     */
+    function switchView(view) {
+      state.currentView = view;
+      const seniorSection = document.getElementById('view-senior');
+      const familySection = document.getElementById('view-family');
+      const tabSenior = document.getElementById('tab-senior');
+      const tabFamily = document.getElementById('tab-family');
+
+      if (view === 'senior') {
+        seniorSection.classList.remove('hidden');
+        familySection.classList.add('hidden');
+
+        tabSenior.setAttribute('aria-selected', 'true');
+        tabSenior.className =
+          'flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-extrabold transition bg-sage text-white shadow-sm cursor-pointer';
+
+        tabFamily.setAttribute('aria-selected', 'false');
+        tabFamily.className =
+          'flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-extrabold transition text-ink hover:bg-white cursor-pointer';
+      } else {
+        seniorSection.classList.add('hidden');
+        familySection.classList.remove('hidden');
+
+        tabFamily.setAttribute('aria-selected', 'true');
+        tabFamily.className =
+          'flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-extrabold transition bg-skycalm text-white shadow-sm cursor-pointer';
+
+        tabSenior.setAttribute('aria-selected', 'false');
+        tabSenior.className =
+          'flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-extrabold transition text-ink hover:bg-white cursor-pointer';
+      }
+
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * 初期状態へリセット
+     */
+    function resetDemoState() {
+      state.residents = createInitialResidents();
+      state.selectedSeniorId = 'sato-haru';
+      state.statusFilter = 'all';
+      state.noticeText = INITIAL_NOTICE;
+      document.getElementById('family-notice-input').value = INITIAL_NOTICE;
+      renderAll();
+      showToast('初期状態に戻しました。');
+    }
+
+    /**
+     * 高齢者画面：対象者選択・ステータス更新・ようす送信
+     */
+    function handleSelectSenior(residentId) {
+      state.selectedSeniorId = residentId;
+      renderSeniorView();
+    }
+
+    function updateGarbageStatus(nextStatus) {
+      const resident = getSelectedResident();
+      resident.garbageStatus = nextStatus;
+      resident.overallStatus = computeOverallStatus(resident);
+      resident.updatedAt = getNowTime();
+
+      if (nextStatus === 'done') {
+        resident.conditionNote = `${resident.garbageType}を出しました`;
+        showToast(`${resident.name}：「ゴミを出した」を記録し、家族・地域へ共有しました。`);
+      } else {
+        resident.mood = '連絡してほしい';
+        resident.conditionNote = 'ゴミ出しがむずかしい・手伝い希望のサインあり';
+        showToast(`${resident.name}：「今日はむずかしい・手伝ってほしい」を家族・地域へ伝えました。`);
+      }
+      renderAll();
+    }
+
+    function updateClinicStatus(nextStatus) {
+      const resident = getSelectedResident();
+      resident.clinicStatus = nextStatus;
+      resident.overallStatus = computeOverallStatus(resident);
+      resident.updatedAt = getNowTime();
+
+      if (nextStatus === 'done') {
+        resident.conditionNote = `通院予定（${resident.clinicTime} ${resident.clinicName}）を確認済み`;
+        showToast(`${resident.name}：「通院を確認した」を記録しました。`);
+      } else {
+        resident.mood = '連絡してほしい';
+        resident.conditionNote = '体調や送迎について相談したいサインあり';
+        showToast(`${resident.name}：「体調や送迎を相談したい」を家族・地域へ伝えました。`);
+      }
+      renderAll();
+    }
+
+    function sendMood(moodLabel) {
+      const resident = getSelectedResident();
+      resident.mood = moodLabel;
+      resident.updatedAt = getNowTime();
+
+      if (moodLabel === '連絡してほしい' && resident.overallStatus === 'done') {
+        resident.overallStatus = 'help';
+      } else if (moodLabel === '元気です') {
+        resident.overallStatus = computeOverallStatus(resident);
+      }
+
+      resident.conditionNote = `今のようす：「${moodLabel}」を送信（${resident.updatedAt}）`;
+      renderAll();
+      showToast(`「${moodLabel}」を家族・地域管理画面に送りました。`);
+    }
+
+    /**
+     * 家族・地域管理画面：通院予定更新・お知らせ配信・フィルタ
+     */
+    function populateClinicFormForResident(residentId) {
+      const resident = state.residents.find((r) => r.id === residentId) || state.residents[0];
+      document.getElementById('family-resident-select').value = resident.id;
+      document.getElementById('family-clinic-time').value =
+        resident.clinicTime === '通院予定なし' ? '10:00〜' : resident.clinicTime;
+      document.getElementById('family-clinic-name').value =
+        resident.clinicName === '本日の通院はありません' ? 'わかば内科' : resident.clinicName;
+      document.getElementById('family-clinic-pickup').value = resident.clinicPickup;
+    }
+
+    function handleClinicUpdate(event) {
+      event.preventDefault();
+      const targetId = document.getElementById('family-resident-select').value;
+      const timeVal = document.getElementById('family-clinic-time').value.trim();
+      const nameVal = document.getElementById('family-clinic-name').value.trim();
+      const pickupVal = document.getElementById('family-clinic-pickup').value.trim();
+
+      const resident = state.residents.find((r) => r.id === targetId);
+      if (!resident) return;
+
+      resident.clinicTime = timeVal;
+      resident.clinicName = nameVal;
+      resident.clinicPickup = pickupVal;
+      resident.clinicStatus = 'pending';
+      resident.overallStatus = computeOverallStatus(resident);
+      resident.updatedAt = getNowTime();
+      resident.conditionNote = `通院予定を更新（${timeVal} ${nameVal}）`;
+
+      renderAll();
+      showToast(`${resident.name}の通院予定を更新しました。`);
+    }
+
+    function applyNoticeTemplate(templateText) {
+      document.getElementById('family-notice-input').value = templateText;
+    }
+
+    function handleNoticeUpdate(event) {
+      event.preventDefault();
+      const nextText = document.getElementById('family-notice-input').value.trim();
+      if (!nextText) return;
+      state.noticeText = nextText;
+      renderSeniorView();
+      showToast('地域のお知らせを更新し、高齢者画面に反映しました。');
+    }
+
+    function setFilter(filterName) {
+      state.statusFilter = filterName;
+      renderFamilyView();
+    }
+
+    function openSeniorForResident(residentId) {
+      state.selectedSeniorId = residentId;
+      switchView('senior');
+      showToast(`${getSelectedResident().name}の高齢者画面を表示しました。`);
+    }
+
+    /**
+     * モーダル制御（ゴミ分別・通院持ち物チェック）
+     */
+    function openGarbageModal() {
+      const listEl = document.getElementById('garbage-guide-list');
+      listEl.innerHTML = GARBAGE_SORTING_GUIDE.map(
+        (entry) => `
+          <div class="rounded-2xl bg-cream border-2 border-stone-200 p-4 space-y-1">
+            <p class="text-xl font-extrabold text-ink">${entry.item}</p>
+            <p class="text-lg font-extrabold text-sage">→ ${entry.destination}</p>
+            <p class="text-base font-semibold text-muted">${entry.tip}</p>
+          </div>
+        `
+      ).join('');
+      document.getElementById('garbage-modal').classList.remove('hidden');
+    }
+
+    function closeGarbageModal() {
+      document.getElementById('garbage-modal').classList.add('hidden');
+    }
+
+    function openClinicModal() {
+      renderClinicChecklist();
+      document.getElementById('clinic-modal').classList.remove('hidden');
+    }
+
+    function closeClinicModal() {
+      document.getElementById('clinic-modal').classList.add('hidden');
+    }
+
+    function renderClinicChecklist() {
+      const resident = getSelectedResident();
+      const container = document.getElementById('clinic-checklist-items');
+      container.innerHTML = resident.checklist
+        .map(
+          (item) => `
+            <button
+              type="button"
+              onclick="toggleChecklistItem('${item.id}')"
+              class="senior-tap w-full text-left px-5 py-4 rounded-2xl border-2 flex items-center justify-between gap-3 cursor-pointer ${
+                item.checked
+                  ? 'bg-sagesoft border-sage text-ink'
+                  : 'bg-cream border-stone-300 text-ink hover:bg-stone-100'
+              }"
+            >
+              <span class="text-lg sm:text-xl font-extrabold">${item.label}</span>
+              <span
+                class="px-3.5 py-1.5 rounded-xl text-base font-extrabold shrink-0 ${
+                  item.checked ? 'bg-sage text-white' : 'bg-white border border-stone-300 text-muted'
+                }"
+              >
+                ${item.checked ? '✓ そろった' : '未チェック'}
+              </span>
+            </button>
+          `
+        )
+        .join('');
+    }
+
+    function toggleChecklistItem(itemId) {
+      const resident = getSelectedResident();
+      const target = resident.checklist.find((item) => item.id === itemId);
+      if (!target) return;
+      target.checked = !target.checked;
+      renderClinicChecklist();
+    }
+
+    /**
+     * 高齢者画面の描画
+     */
+    function renderSeniorView() {
+      const resident = getSelectedResident();
+      document.getElementById('senior-notice-text').textContent = state.noticeText;
+
+      const selectEl = document.getElementById('senior-person-select');
+      selectEl.innerHTML = state.residents
+        .map(
+          (r) =>
+            `<option value="${r.id}" ${r.id === resident.id ? 'selected' : ''}>${r.name}</option>`
+        )
+        .join('');
+
+      const garbageBadge = document.getElementById('senior-garbage-badge');
+      const garbageInfo = getStatusBadgeInfo(resident.garbageStatus);
+      garbageBadge.textContent = garbageInfo.label;
+      garbageBadge.className = `px-3.5 py-1.5 rounded-full text-sm sm:text-base font-extrabold ${garbageInfo.classes}`;
+
+      document.getElementById('senior-garbage-main').textContent =
+        `${resident.garbageType} — ${resident.garbageDeadline}`;
+      document.getElementById('senior-garbage-detail').textContent = resident.garbageDetail;
+
+      const clinicBadge = document.getElementById('senior-clinic-badge');
+      const clinicInfo = getStatusBadgeInfo(resident.clinicStatus);
+      clinicBadge.textContent = clinicInfo.label;
+      clinicBadge.className = `px-3.5 py-1.5 rounded-full text-sm sm:text-base font-extrabold ${clinicInfo.classes}`;
+
+      if (resident.clinicTime === '通院予定なし') {
+        document.getElementById('senior-clinic-main').textContent = resident.clinicName;
+      } else {
+        document.getElementById('senior-clinic-main').textContent =
+          `${resident.clinicTime} ${resident.clinicName}`;
+      }
+      document.getElementById('senior-clinic-pickup').textContent = resident.clinicPickup;
+
+      document.getElementById('senior-mood-timestamp').textContent =
+        `最終送信：${resident.updatedAt}（現在：「${resident.mood}」）`;
+      document.getElementById('senior-mood-confirmation').textContent =
+        `現在の共有内容：${resident.name}のようすは「${resident.mood}」として家族・地域管理画面に共有されています（${resident.conditionNote}）。`;
+    }
+
+    /**
+     * 家族・地域管理画面の描画
+     */
+    function renderFamilyView() {
+      const doneCount = state.residents.filter((r) => r.overallStatus === 'done').length;
+      const pendingCount = state.residents.filter((r) => r.overallStatus === 'pending').length;
+      const helpCount = state.residents.filter((r) => r.overallStatus === 'help').length;
+
+      document.getElementById('summary-done').textContent = `${doneCount}名`;
+      document.getElementById('summary-pending').textContent = `${pendingCount}名`;
+      document.getElementById('summary-help').textContent = `${helpCount}名`;
+
+      const selectEl = document.getElementById('family-resident-select');
+      const currentSelected = selectEl.value || state.selectedSeniorId;
+      selectEl.innerHTML = state.residents
+        .map(
+          (r) =>
+            `<option value="${r.id}" ${r.id === currentSelected ? 'selected' : ''}>${r.name}</option>`
+        )
+        .join('');
+      populateClinicFormForResident(selectEl.value);
+
+      const filterDefs = [
+        { id: 'filter-btn-all', key: 'all', active: 'bg-ink text-white', inactive: 'bg-stone-100 text-ink border border-stone-300 hover:bg-stone-200' },
+        { id: 'filter-btn-help', key: 'help', active: 'bg-warmamber text-white', inactive: 'bg-ambersoft text-warmamber border border-warmamber/35 hover:bg-[#FCE6C4]' },
+        { id: 'filter-btn-pending', key: 'pending', active: 'bg-skycalm text-white', inactive: 'bg-skysoft text-skycalm border border-skycalm/35 hover:bg-[#D6E9F7]' },
+        { id: 'filter-btn-done', key: 'done', active: 'bg-sage text-white', inactive: 'bg-sagesoft text-sage border border-sage/35 hover:bg-[#D5EAE3]' },
+      ];
+
+      filterDefs.forEach((f) => {
+        const btn = document.getElementById(f.id);
+        btn.className = `px-4 py-2 rounded-xl text-sm font-extrabold transition cursor-pointer ${
+          state.statusFilter === f.key ? f.active : f.inactive
+        }`;
+      });
+
+      const filtered =
+        state.statusFilter === 'all'
+          ? state.residents
+          : state.residents.filter((r) => r.overallStatus === state.statusFilter);
+
+      const gridEl = document.getElementById('residents-grid');
+      if (filtered.length === 0) {
+        gridEl.innerHTML = `
+          <div class="col-span-full rounded-2xl bg-cream border border-stone-200 p-6 text-center text-muted font-bold">
+            該当するステータスの方は現在ありません。
+          </div>
+        `;
+        return;
+      }
+
+      gridEl.innerHTML = filtered
+        .map((r) => {
+          const overallInfo = getStatusBadgeInfo(r.overallStatus);
+          const gInfo = getStatusBadgeInfo(r.garbageStatus);
+          const cInfo = getStatusBadgeInfo(r.clinicStatus);
+
+          return `
+            <article class="rounded-2xl bg-cream border-2 border-stone-200 p-4 flex flex-col justify-between space-y-3">
+              <div class="space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 class="text-base font-extrabold text-ink">${r.name}</h3>
+                    <p class="text-xs text-muted font-semibold">更新 ${r.updatedAt} ｜ ようす：${r.mood}</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 ${overallInfo.classes}">
+                    ${overallInfo.label}
+                  </span>
+                </div>
+
+                <div class="rounded-xl bg-white p-3 border border-stone-200 space-y-1.5 text-xs sm:text-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-ink">🗑️ ${r.garbageType}</span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-extrabold ${gInfo.classes}">${gInfo.label}</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-ink">🏥 ${r.clinicTime === '通院予定なし' ? r.clinicName : `${r.clinicTime} ${r.clinicName}`}</span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-extrabold ${cInfo.classes}">${cInfo.label}</span>
+                  </div>
+                </div>
+
+                <p class="text-xs sm:text-sm font-semibold text-ink bg-white/80 rounded-xl px-3 py-2 border border-stone-200/80">
+                  💬 ${r.conditionNote}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onclick="openSeniorForResident('${r.id}')"
+                class="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-sagesoft text-sage border border-sage/40 text-xs sm:text-sm font-extrabold transition cursor-pointer"
+              >
+                👴 この方の高齢者画面を開く
+              </button>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function renderAll() {
+      renderSeniorView();
+      renderFamilyView();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('family-notice-input').value = state.noticeText;
+      renderAll();
+    });
+  </script>
 </body>
 </html>
